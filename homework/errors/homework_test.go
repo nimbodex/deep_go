@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -10,17 +11,36 @@ import (
 // go test -v homework_test.go
 
 type MultiError struct {
-	// need to implement
+	errs []error
 }
 
 func (e *MultiError) Error() string {
-	// need to implement
-	return ""
+	res := make([]string, 0, len(e.errs))
+
+	for _, err := range e.errs {
+		res = append(res, err.Error())
+	}
+	return "2 errors occured:\n\t* " + strings.Join(res, "\t* ") + "\n"
 }
 
 func Append(err error, errs ...error) *MultiError {
-	// need to implement
-	return nil
+	switch e := err.(type) {
+	case *MultiError:
+		e.errs = append(e.errs, errs...)
+		return e
+	default:
+		res := make([]error, 0, len(errs)+1)
+		if err != nil {
+			res = append(res, err)
+		}
+		res = append(res, errs...)
+		if len(res) == 0 {
+			return nil
+		}
+		return &MultiError{
+			errs: res,
+		}
+	}
 }
 
 func TestMultiError(t *testing.T) {
