@@ -10,82 +10,43 @@ import (
 
 type Option func(*GamePerson)
 
-func WithName(name string) func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
+const (
+	manaShift, manaBits         = 0, 10
+	healthShift, healthBits     = 10, 10
+	respectShift, respectBits   = 20, 4
+	strengthShift, strengthBits = 24, 4
+	expShift, expBits           = 28, 4
+)
+
+const (
+	levelShift, levelBits     = 0, 4
+	typeShift, typeBits       = 4, 2
+	houseShift                = 6
+	gunShift                  = 7
+	familyShift               = 8
+	nameLenShift, nameLenBits = 9, 6
+)
+
+const maxNameLen = 42
+
+type uintField interface{ ~uint16 | ~uint32 }
+
+func getBits[T uintField](v T, shift, bits int) int {
+	mask := T(1)<<bits - 1
+	return int((v >> shift) & mask)
 }
 
-func WithCoordinates(x, y, z int) func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
+func setBits[T uintField](v *T, shift, bits, value int) {
+	mask := (T(1)<<bits - 1) << shift
+	*v = (*v &^ mask) | (T(value)<<shift)&mask
 }
 
-func WithGold(gold int) func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
+func getFlag[T uintField](v T, shift int) bool {
+	return v&(T(1)<<shift) != 0
 }
 
-func WithMana(mana int) func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
-}
-
-func WithHealth(health int) func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
-}
-
-func WithRespect(respect int) func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
-}
-
-func WithStrength(strength int) func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
-}
-
-func WithExperience(experience int) func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
-}
-
-func WithLevel(level int) func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
-}
-
-func WithHouse() func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
-}
-
-func WithGun() func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
-}
-
-func WithFamily() func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
-}
-
-func WithType(personType int) func(*GamePerson) {
-	return func(person *GamePerson) {
-		// need to implement
-	}
+func setFlag[T uintField](v *T, shift int) {
+	*v |= T(1) << shift
 }
 
 const (
@@ -95,88 +56,142 @@ const (
 )
 
 type GamePerson struct {
-	// need to implement
+	x, y, z int32
+	gold    int32
+	stats   uint32
+	flags   uint16
+	name    [maxNameLen]byte
 }
 
 func NewGamePerson(options ...Option) GamePerson {
-	// need to implement
-	return GamePerson{}
+	var person GamePerson
+	for _, opt := range options {
+		opt(&person)
+	}
+	return person
+}
+
+func WithName(name string) func(*GamePerson) {
+	return func(p *GamePerson) {
+		n := copy(p.name[:], name)
+		setBits(&p.flags, nameLenShift, nameLenBits, n)
+	}
+}
+
+func WithCoordinates(x, y, z int) func(*GamePerson) {
+	return func(p *GamePerson) {
+		p.x, p.y, p.z = int32(x), int32(y), int32(z)
+	}
+}
+
+func WithGold(gold int) func(*GamePerson) {
+	return func(p *GamePerson) {
+		p.gold = int32(gold)
+	}
+}
+
+func WithMana(mana int) func(*GamePerson) {
+	return func(p *GamePerson) {
+		setBits(&p.stats, manaShift, manaBits, mana)
+	}
+}
+
+func WithHealth(health int) func(*GamePerson) {
+	return func(p *GamePerson) {
+		setBits(&p.stats, healthShift, healthBits, health)
+	}
+}
+
+func WithRespect(respect int) func(*GamePerson) {
+	return func(p *GamePerson) {
+		setBits(&p.stats, respectShift, respectBits, respect)
+	}
+}
+
+func WithStrength(strength int) func(*GamePerson) {
+	return func(p *GamePerson) {
+		setBits(&p.stats, strengthShift, strengthBits, strength)
+	}
+}
+
+func WithExperience(experience int) func(*GamePerson) {
+	return func(p *GamePerson) {
+		setBits(&p.stats, expShift, expBits, experience)
+	}
+}
+
+func WithLevel(level int) func(*GamePerson) {
+	return func(p *GamePerson) {
+		setBits(&p.flags, levelShift, levelBits, level)
+	}
+}
+
+func WithType(personType int) func(*GamePerson) {
+	return func(p *GamePerson) {
+		setBits(&p.flags, typeShift, typeBits, personType)
+	}
+}
+
+func WithHouse() func(*GamePerson) {
+	return func(p *GamePerson) {
+		setFlag(&p.flags, houseShift)
+	}
+}
+
+func WithGun() func(*GamePerson) {
+	return func(p *GamePerson) {
+		setFlag(&p.flags, gunShift)
+	}
+}
+
+func WithFamily() func(*GamePerson) {
+	return func(p *GamePerson) {
+		setFlag(&p.flags, familyShift)
+	}
 }
 
 func (p *GamePerson) Name() string {
-	// need to implement
-	return ""
+	n := getBits(p.flags, nameLenShift, nameLenBits)
+	return string(p.name[:n])
 }
 
-func (p *GamePerson) X() int {
-	// need to implement
-	return 0
-}
+func (p *GamePerson) X() int { return int(p.x) }
+func (p *GamePerson) Y() int { return int(p.y) }
+func (p *GamePerson) Z() int { return int(p.z) }
 
-func (p *GamePerson) Y() int {
-	// need to implement
-	return 0
-}
-
-func (p *GamePerson) Z() int {
-	// need to implement
-	return 0
-}
-
-func (p *GamePerson) Gold() int {
-	// need to implement
-	return 0
-}
+func (p *GamePerson) Gold() int { return int(p.gold) }
 
 func (p *GamePerson) Mana() int {
-	// need to implement
-	return 0
+	return getBits(p.stats, manaShift, manaBits)
 }
 
 func (p *GamePerson) Health() int {
-	// need to implement
-	return 0
+	return getBits(p.stats, healthShift, healthBits)
 }
 
 func (p *GamePerson) Respect() int {
-	// need to implement
-	return 0
+	return getBits(p.stats, respectShift, respectBits)
 }
 
 func (p *GamePerson) Strength() int {
-	// need to implement
-	return 0
+	return getBits(p.stats, strengthShift, strengthBits)
 }
 
 func (p *GamePerson) Experience() int {
-	// need to implement
-	return 0
+	return getBits(p.stats, expShift, expBits)
 }
 
 func (p *GamePerson) Level() int {
-	// need to implement
-	return 0
-}
-
-func (p *GamePerson) HasHouse() bool {
-	// need to implement
-	return false
-}
-
-func (p *GamePerson) HasGun() bool {
-	// need to implement
-	return false
-}
-
-func (p *GamePerson) HasFamilty() bool {
-	// need to implement
-	return false
+	return getBits(p.flags, levelShift, levelBits)
 }
 
 func (p *GamePerson) Type() int {
-	// need to implement
-	return 0
+	return getBits(p.flags, typeShift, typeBits)
 }
+
+func (p *GamePerson) HasHouse() bool   { return getFlag(p.flags, houseShift) }
+func (p *GamePerson) HasGun() bool     { return getFlag(p.flags, gunShift) }
+func (p *GamePerson) HasFamilty() bool { return getFlag(p.flags, familyShift) }
 
 func TestGamePerson(t *testing.T) {
 	assert.LessOrEqual(t, unsafe.Sizeof(GamePerson{}), uintptr(64))
