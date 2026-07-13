@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"reflect"
 	"testing"
 
@@ -9,36 +10,121 @@ import (
 
 // go test -v homework_test.go
 
-type OrderedMap struct {
-	// need to implement
+type node[K cmp.Ordered, V any] struct {
+	key   K
+	value V
+	left  *node[K, V]
+	right *node[K, V]
 }
 
-func NewOrderedMap() OrderedMap {
-	return OrderedMap{} // need to implement
+type OrderedMap[K cmp.Ordered, V any] struct {
+	root *node[K, V]
+	size int
 }
 
-func (m *OrderedMap) Insert(key, value int) {
-	// need to implement
+func NewOrderedMap[K cmp.Ordered, V any]() OrderedMap[K, V] {
+	return OrderedMap[K, V]{
+		root: nil,
+		size: 0,
+	}
 }
 
-func (m *OrderedMap) Erase(key int) {
-	// need to implement
+func (m *OrderedMap[K, V]) Insert(key K, value V) {
+	cur := &m.root
+	for *cur != nil {
+		n := *cur
+		switch {
+		case key < n.key:
+			cur = &n.left
+		case key > n.key:
+			cur = &n.right
+		default:
+			n.value = value
+			return
+		}
+	}
+	*cur = newNode(key, value)
+	m.size++
 }
 
-func (m *OrderedMap) Contains(key int) bool {
-	return false // need to implement
+func (m *OrderedMap[K, V]) Erase(key K) {
+	cur := &m.root
+	for *cur != nil {
+		n := *cur
+		switch {
+		case key < n.key:
+			cur = &n.left
+		case key > n.key:
+			cur = &n.right
+		default:
+			removeNode(cur)
+			m.size--
+			return
+		}
+	}
 }
 
-func (m *OrderedMap) Size() int {
-	return 0 // need to implement
+func removeNode[K cmp.Ordered, V any](cur **node[K, V]) {
+	n := *cur
+	switch {
+	case n.left == nil:
+		*cur = n.right
+	case n.right == nil:
+		*cur = n.left
+	default:
+		succ := &n.right
+		for (*succ).left != nil {
+			succ = &(*succ).left
+		}
+		s := *succ
+		n.key, n.value = s.key, s.value
+		*succ = s.right
+	}
 }
 
-func (m *OrderedMap) ForEach(action func(int, int)) {
-	// need to implement
+func (m *OrderedMap[K, V]) Contains(key K) bool {
+	cur := m.root
+	for cur != nil {
+		switch {
+		case key < cur.key:
+			cur = cur.left
+		case key > cur.key:
+			cur = cur.right
+		default:
+			return true
+		}
+	}
+	return false
+}
+
+func (m *OrderedMap[K, V]) Size() int {
+	return m.size
+}
+
+func (m *OrderedMap[K, V]) ForEach(action func(K, V)) {
+	var walk func(*node[K, V])
+	walk = func(n *node[K, V]) {
+		if n == nil {
+			return
+		}
+		walk(n.left)
+		action(n.key, n.value)
+		walk(n.right)
+	}
+	walk(m.root)
+}
+
+func newNode[K cmp.Ordered, V any](key K, value V) *node[K, V] {
+	return &node[K, V]{
+		key:   key,
+		value: value,
+		left:  nil,
+		right: nil,
+	}
 }
 
 func TestCircularQueue(t *testing.T) {
-	data := NewOrderedMap()
+	data := NewOrderedMap[int, int]()
 	assert.Zero(t, data.Size())
 
 	data.Insert(10, 10)
