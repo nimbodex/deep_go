@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"sort"
 	"testing"
 	"unsafe"
 
@@ -11,7 +12,23 @@ import (
 // go test -v homework_test.go
 
 func Defragment(memory []byte, pointers []unsafe.Pointer) {
-	// need to implement
+	if len(memory) == 0 || len(pointers) == 0 {
+		return
+	}
+
+	sort.Slice(pointers, func(i, j int) bool {
+		return uintptr(pointers[i]) < uintptr(pointers[j])
+	})
+
+	begin := unsafe.Pointer(&memory[0])
+	for i, pointer := range pointers {
+		offset := uintptr(pointer) - uintptr(begin)
+		if offset != uintptr(i) {
+			memory[i] = memory[offset]
+			memory[offset] = 0
+		}
+		pointers[i] = unsafe.Add(begin, i)
+	}
 }
 
 func TestDefragmentation(t *testing.T) {
