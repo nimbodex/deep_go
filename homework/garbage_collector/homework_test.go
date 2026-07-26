@@ -11,8 +11,39 @@ import (
 // go test -v homework_test.go
 
 func Trace(stacks [][]uintptr) []uintptr {
-	// need to implement
-	return nil
+	visited := make(map[uintptr]struct{})
+	pointers := make([]uintptr, 0)
+
+	queue := make([]uintptr, 0)
+
+	for i := len(stacks) - 1; i >= 0; i-- {
+		for j := len(stacks[i]) - 1; j >= 0; j-- {
+			queue = pushPtr(queue, visited, stacks[i][j])
+		}
+	}
+
+	for len(queue) > 0 {
+		pointer := queue[len(queue)-1]
+		queue = queue[:len(queue)-1]
+
+		pointers = append(pointers, pointer)
+
+		queue = pushPtr(queue, visited, *(*uintptr)(unsafe.Pointer(pointer)))
+	}
+
+	return pointers
+}
+
+func pushPtr(queue []uintptr, visited map[uintptr]struct{}, pointer uintptr) []uintptr {
+	if pointer == 0 {
+		return queue
+	}
+	if _, ok := visited[pointer]; ok {
+		return queue
+	}
+
+	visited[pointer] = struct{}{}
+	return append(queue, pointer)
 }
 
 func TestTrace(t *testing.T) {
