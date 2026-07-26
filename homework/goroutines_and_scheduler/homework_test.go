@@ -11,26 +11,102 @@ type Task struct {
 	Priority   int
 }
 
+type node struct {
+	task     Task
+	priority int
+}
+
 type Scheduler struct {
-	// need to implement
+	nodes   []node
+	indexes map[int]int
 }
 
 func NewScheduler() Scheduler {
-	// need to implement
-	return Scheduler{}
+	return Scheduler{
+		indexes: make(map[int]int),
+	}
 }
 
 func (s *Scheduler) AddTask(task Task) {
-	// need to implement
+	if index, exists := s.indexes[task.Identifier]; exists {
+		s.nodes[index] = node{task: task, priority: task.Priority}
+		if !s.siftUp(index) {
+			s.siftDown(index)
+		}
+		return
+	}
+
+	s.nodes = append(s.nodes, node{task: task, priority: task.Priority})
+	s.indexes[task.Identifier] = len(s.nodes) - 1
+	s.siftUp(len(s.nodes) - 1)
 }
 
 func (s *Scheduler) ChangeTaskPriority(taskID int, newPriority int) {
-	// need to implement
+	index, exists := s.indexes[taskID]
+	if !exists {
+		return
+	}
+
+	oldPriority := s.nodes[index].priority
+	s.nodes[index].priority = newPriority
+
+	if newPriority > oldPriority {
+		s.siftUp(index)
+	} else if newPriority < oldPriority {
+		s.siftDown(index)
+	}
 }
 
 func (s *Scheduler) GetTask() Task {
-	// need to implement
-	return Task{}
+	if len(s.nodes) == 0 {
+		return Task{}
+	}
+
+	top := s.nodes[0]
+	last := len(s.nodes) - 1
+	s.swap(0, last)
+	s.nodes[last] = node{}
+	s.nodes = s.nodes[:last]
+	delete(s.indexes, top.task.Identifier)
+	s.siftDown(0)
+
+	return top.task
+}
+
+func (s *Scheduler) siftUp(index int) bool {
+	moved := false
+	for index > 0 {
+		parent := (index - 1) / 2
+		if s.nodes[parent].priority >= s.nodes[index].priority {
+			break
+		}
+		s.swap(parent, index)
+		index = parent
+		moved = true
+	}
+	return moved
+}
+
+func (s *Scheduler) siftDown(index int) {
+	for {
+		largest := index
+		for _, child := range [2]int{2*index + 1, 2*index + 2} {
+			if child < len(s.nodes) && s.nodes[child].priority > s.nodes[largest].priority {
+				largest = child
+			}
+		}
+		if largest == index {
+			return
+		}
+		s.swap(index, largest)
+		index = largest
+	}
+}
+
+func (s *Scheduler) swap(i, j int) {
+	s.nodes[i], s.nodes[j] = s.nodes[j], s.nodes[i]
+	s.indexes[s.nodes[i].task.Identifier] = i
+	s.indexes[s.nodes[j].task.Identifier] = j
 }
 
 func TestTrace(t *testing.T) {
